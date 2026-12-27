@@ -2,6 +2,8 @@
 
 Krikbuzz Live is a mobile-first T20 match centre with a simulated Mumbai Meteors vs Delhi Falcons fixture. New deliveries arrive every 2.8 seconds and each game rolls into the next.
 
+[Open the live demo](https://krikbuzz-62-238-60-17.nip.io)
+
 ## Run locally
 
 1. Install Node.js 24 or newer.
