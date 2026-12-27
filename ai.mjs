@@ -28,31 +28,25 @@ async function complete(instructions, data, maxTokens = 100) {
 }
 
 function deliveryPhrases({ batter, outcome, wicket, legal, batRuns }) {
-  if (wicket) return { opening: 'Wicket', results: [batter + ' is out', batter + ' falls', batter + ' has been dismissed'] };
+  const name = batter.split(' ').at(-1);
+  if (wicket) return { opening: 'Wicket', results: [name + ' is out', name + ' falls'] };
   if (!legal) {
     const extra = outcome === 'wide' ? 'wide' : 'no-ball';
-    return { opening: extra, results: [
-      'One extra for a ' + extra, 'A ' + extra + ' adds one extra', 'One extra from a ' + extra
-    ] };
+    return { opening: extra, results: ['One extra for a ' + extra, 'A ' + extra + ' adds one extra'] };
   }
-  if (!batRuns) return { opening: 'No run', results: [
-    'A dot ball to ' + batter, batter + ' faces a dot ball', batter + ' gets no run'
-  ] };
+  if (!batRuns) return { opening: 'No run', results: ['A dot to ' + name, name + ' faces a dot'] };
   const words = ['', 'one', 'two', 'three', 'four', '', 'six'];
-  const amounts = [String(batRuns), words[batRuns]];
-  const suffix = batRuns === 1 ? ' run' : ' runs';
-  const results = amounts.flatMap(amount => [' scores ', ' adds ', ' takes '].map(verb => batter + verb + amount + suffix));
-  if (batRuns === 1) results.push(batter + ' takes a single', batter + ' takes one');
-  if (batRuns === 4 || batRuns === 6) results.push(batter + ' hits ' + words[batRuns], batter + ' gets ' + words[batRuns]);
-  return { opening: batRuns >= 4 ? words[batRuns] : '', results };
+  const amount = words[batRuns];
+  const opening = batRuns >= 4 ? amount : '';
+  return { opening, results: [name + ' scores ' + amount, name + (opening ? ' hits ' : ' takes ') + amount] };
 }
 
 export async function commentary(ball) {
   const { opening, results } = deliveryPhrases(ball);
   const generated = await complete(
-    'Write one complete cricket commentary line using only the supplied delivery facts. Use a result phrase exactly as provided, optionally preceded by the supplied opening and an exclamation mark. End the line with punctuation. Return the commentary text only. Do not mention shots, fielders, statistics, or events beyond this delivery.',
-    { batter: ball.batter, outcome: ball.outcome, runs: ball.runs, opening, results },
-    32
+    'Write one short cricket call. Use one result exactly, optionally with the opening before it. Return only the call.',
+    { outcome: ball.outcome, opening: opening ? opening + '!' : undefined, results },
+    18
   );
   const line = generated?.replace(/^[“"]|[”"]$/g, '').trim();
   if (!line || /[\r\n]/.test(line)) return describe(ball);

@@ -48,7 +48,7 @@ test('public contract, AI, persisted data and ordered fan-out to 50 sockets', { 
     if (instruction.startsWith('Write one')) {
       await delay(180);
       content = input.outcome === 'wicket' ? 'Seven runs and three wickets!'
-        : input.opening ? input.opening[0].toUpperCase() + input.opening.slice(1) + '! ' + input.results[1] + '.'
+        : input.opening ? input.opening[0].toUpperCase() + input.opening.slice(1) + ' ' + input.results[1] + '.'
         : input.results[1] + '.';
     } else if (instruction.startsWith('Classify this fan')) {
       content = input.text === 'Nobody wants you here' ? 'BLOCK' : 'ALLOW';
