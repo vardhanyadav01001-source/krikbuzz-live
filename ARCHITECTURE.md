@@ -25,9 +25,11 @@ flowchart LR
 
 The socket replays rows ordered by sequence in bounded batches. It yields between batches so the writer can continue and catches up to the moving end. The final batch, snapshot and registration run in the same event-loop turn. This keeps the transition to the live stream ordered and gap-free in a single process. The client tracks its last applied sequence and reconnects with the cursor. The final snapshot refreshes ancillary state such as chat and commentary that may have arrived while the fan was offline. Slow sockets can be disconnected and resume using their cursor.
 
+HTTP replay captures the highest sequence at request start and streams the same JSON response shape in bounded batches. It yields to live requests between batches and respects socket backpressure while sending the result.
+
 ## Grounding
 
-The score engine computes every number. The commentary prompt sees only the current delivery and selectable renderings of it. The language model returns a line index from an allowlist. Commentary and innings highlights arrive after the committed ball and can lag the scoreboard. For questions, the model chooses a supported intent such as top scorer, wickets or current score. The server formats the response using the stored delivery snapshot and batter totals. Unavailable and unrecognized questions get a refusal. The local fallback supports a narrower set of phrasings. The model classifies questions and moderation text as untrusted input.
+The score engine computes every number. The commentary prompt receives the current delivery and a vocabulary of phrases the model can combine into a full line. The server validates the returned text against the delivery's facts and uses a deterministic line when validation fails. Commentary and innings highlights arrive after the committed ball and can lag the scoreboard. For questions, the model chooses a supported intent such as top scorer, wickets or current score. The server formats the response using the stored delivery snapshot and batter totals. Unavailable and unrecognized questions get a refusal. The local fallback supports a narrower set of phrasings. The model classifies questions and moderation text as untrusted input.
 
 ## Scaling
 

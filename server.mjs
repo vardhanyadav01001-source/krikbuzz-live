@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
+import { pipeline } from 'node:stream/promises';
+import { setImmediate as yieldToRequests } from 'node:timers/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -100,7 +102,21 @@ const latest = () => {
   const row = sql('SELECT data, commentary FROM balls ORDER BY seq DESC LIMIT 1').get();
   return row ? decode(row) : null;
 };
-const replay = since => sql('SELECT data, commentary FROM balls WHERE seq > ? ORDER BY seq').iterate(since);
+async function* replayJson(since, end) {
+  yield '{"balls":[';
+  const batch = sql('SELECT seq,data,commentary FROM balls WHERE seq > ? AND seq <= ? ORDER BY seq LIMIT 256');
+  let separator = '';
+  while (since < end) {
+    const rows = batch.all(since, end);
+    if (!rows.length) break;
+    const chunk = separator + rows.map(row => JSON.stringify(decode(row))).join(',');
+    since = rows.at(-1).seq;
+    yield chunk;
+    separator = ',';
+    await yieldToRequests();
+  }
+  yield ']}';
+}
 const totals = (game, innings) => innings
   ? sql('SELECT batter, SUM(bat_runs) AS runs FROM balls WHERE game = ? AND innings = ? GROUP BY batter ORDER BY runs DESC, batter').all(game, innings)
   : sql('SELECT batter, SUM(bat_runs) AS runs FROM balls WHERE game = ? GROUP BY batter ORDER BY runs DESC, batter').all(game);
@@ -249,7 +265,6 @@ async function route(req, url) {
   const match = /^\/api\/matches\/demo\/(balls|leaderboard|predictions|chat|ask|simulate|snapshot)$/.exec(path);
   if (!match) throw new HttpError(404, 'Route not found.');
   switch (method + ' ' + match[1]) {
-    case 'GET balls': return { balls: Array.from(replay(cursor(url)), decode) };
     case 'GET leaderboard': return { leaderboard: leaderboard() };
     case 'GET snapshot': return snapshot();
     case 'GET predictions': {
@@ -288,8 +303,19 @@ const server = createServer(async (req, res) => {
     }
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    if (req.method === 'GET' && url.pathname === '/api/matches/demo/balls') {
+      const since = cursor(url);
+      const { end } = sql('SELECT COALESCE(MAX(seq), 0) AS end FROM balls').get();
+      await pipeline(replayJson(since, end), res);
+      return;
+    }
     res.end(JSON.stringify(await route(req, url)));
   } catch (error) {
+    if (res.destroyed) return;
+    if (res.headersSent) {
+      res.destroy(error);
+      return;
+    }
     if (!(error instanceof HttpError)) console.error(error);
     res.statusCode = error.status || 500;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');

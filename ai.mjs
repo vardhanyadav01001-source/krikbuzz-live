@@ -5,7 +5,7 @@ const model = process.env.AI_MODEL;
 const apiKey = process.env.AI_API_KEY;
 const privateOllama = process.env.AI_PROVIDER === 'ollama' && Boolean(process.env.AI_BASE_URL);
 export const aiEnabled = Boolean(model && (apiKey || privateOllama));
-async function complete(instructions, data) {
+async function complete(instructions, data, maxTokens = 100) {
   if (!aiEnabled) return null;
   try {
     const headers = { 'Content-Type': 'application/json' };
@@ -15,7 +15,7 @@ async function complete(instructions, data) {
       headers,
       signal: AbortSignal.timeout(6500),
       body: JSON.stringify({
-        model, temperature: 0, max_tokens: 100,
+        model, temperature: 0, max_tokens: maxTokens,
         messages: [{ role: 'system', content: instructions }, { role: 'user', content: JSON.stringify(data) }]
       })
     });
@@ -27,18 +27,39 @@ async function complete(instructions, data) {
   }
 }
 
+function deliveryPhrases({ batter, outcome, wicket, legal, batRuns }) {
+  if (wicket) return { opening: 'Wicket', results: [batter + ' is out', batter + ' falls', batter + ' has been dismissed'] };
+  if (!legal) {
+    const extra = outcome === 'wide' ? 'wide' : 'no-ball';
+    return { opening: extra, results: [
+      'One extra for a ' + extra, 'A ' + extra + ' adds one extra', 'One extra from a ' + extra
+    ] };
+  }
+  if (!batRuns) return { opening: 'No run', results: [
+    'A dot ball to ' + batter, batter + ' faces a dot ball', batter + ' gets no run'
+  ] };
+  const words = ['', 'one', 'two', 'three', 'four', '', 'six'];
+  const amounts = [String(batRuns), words[batRuns]];
+  const suffix = batRuns === 1 ? ' run' : ' runs';
+  const results = amounts.flatMap(amount => [' scores ', ' adds ', ' takes '].map(verb => batter + verb + amount + suffix));
+  if (batRuns === 1) results.push(batter + ' takes a single', batter + ' takes one');
+  if (batRuns === 4 || batRuns === 6) results.push(batter + ' hits ' + words[batRuns], batter + ' gets ' + words[batRuns]);
+  return { opening: batRuns >= 4 ? words[batRuns] : '', results };
+}
+
 export async function commentary(ball) {
-  // The model selects a phrasing. Every possible line is grounded in this delivery.
-  const factual = describe(ball);
-  const lines = [factual, ball.wicket ? 'Wicket! ' + factual
-    : !ball.legal ? 'An extra goes on the board. ' + factual
-    : ball.runs === 6 ? 'Six! ' + factual
-    : ball.runs === 4 ? 'Four! ' + factual
-    : ball.runs === 0 ? 'No run. ' + factual : 'Runs off the bat. ' + factual];
-  const result = await complete('Choose the best cricket commentary in options. Reply with the key plain or emphasis only. The numeric outcome is a ball fact, not an answer. For a four, six, or wicket, prefer emphasis.', {
-    outcome: ball.outcome, batter: ball.batter, options: { plain: lines[0], emphasis: lines[1] }
-  });
-  return lines[result?.toLowerCase().replace(/\.$/, '') === 'emphasis' ? 1 : 0];
+  const { opening, results } = deliveryPhrases(ball);
+  const generated = await complete(
+    'Write one complete cricket commentary line using only the supplied delivery facts. Use a result phrase exactly as provided, optionally preceded by the supplied opening and an exclamation mark. End the line with punctuation. Return the commentary text only. Do not mention shots, fielders, statistics, or events beyond this delivery.',
+    { batter: ball.batter, outcome: ball.outcome, runs: ball.runs, opening, results },
+    32
+  );
+  const line = generated?.replace(/^[“"]|[”"]$/g, '').trim();
+  if (!line || /[\r\n]/.test(line)) return describe(ball);
+  const normalized = line.toLowerCase().replace(/[.!]$/, '');
+  const prefix = opening.toLowerCase();
+  const result = prefix && normalized.startsWith(prefix + '! ') ? normalized.slice(prefix.length + 2) : normalized;
+  return results.some(phrase => phrase.toLowerCase() === result) ? line : describe(ball);
 }
 
 export async function moderate(text) {

@@ -46,6 +46,9 @@ function renderScore() {
   const { score } = ball;
   const batting = score.innings - 1;
   $('batting').textContent = teams[batting];
+  $('team-mark').textContent = batting === 0 ? 'MM' : 'DF';
+  $('team-mark').classList.toggle('delhi', batting === 1);
+  $('scorecard-team').textContent = teams[batting];
   $('opponent').textContent = teams[1 - batting];
   $('runs').textContent = score.runs + '/' + score.wickets;
   $('overs').replaceChildren(score.overs + ' ', element('small', '/ 20'));
@@ -69,8 +72,8 @@ function renderFeed() {
   $('feed-empty').hidden = Boolean(state.balls.length);
   $('feed-empty').textContent = 'Waiting for the first delivery.';
   $('feed').replaceChildren(...state.balls.slice().reverse().map(ball => {
-    const item = element('li');
-    const time = element('span', ball.score.overs);
+    const item = element('li', undefined, ball.wicket ? 'feed-wicket' : ball.batRuns >= 4 ? 'feed-boundary' : '');
+    const time = element('span', ball.score.overs, 'feed-over');
     const detail = element('div', ball.commentary || (
       ball.wicket ? ball.batter + ' is out.' : !ball.legal ? 'One extra for a ' + ball.outcome + '.' :
         ball.batter + (ball.batRuns ? ' scores ' + ball.batRuns + (ball.batRuns === 1 ? ' run.' : ' runs.') : ' faces a dot ball.')

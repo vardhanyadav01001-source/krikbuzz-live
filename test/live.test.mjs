@@ -7,6 +7,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
+import { DatabaseSync } from 'node:sqlite';
 import { nextDelivery, points, predictionWindow } from '../cricket.mjs';
 
 test('extras, legal balls, strike, wickets, chase and scoring', () => {
@@ -44,9 +45,11 @@ test('public contract, AI, persisted data and ordered fan-out to 50 sockets', { 
     const input = JSON.parse(messages[1].content);
     mockRequests.push({ instruction, input, authorization: req.headers.authorization });
     let content;
-    if (instruction.startsWith('Choose')) {
+    if (instruction.startsWith('Write one')) {
       await delay(180);
-      content = 'emphasis';
+      content = input.outcome === 'wicket' ? 'Seven runs and three wickets!'
+        : input.opening ? input.opening[0].toUpperCase() + input.opening.slice(1) + '! ' + input.results[1] + '.'
+        : input.results[1] + '.';
     } else if (instruction.startsWith('Classify this fan')) {
       content = input.text === 'Nobody wants you here' ? 'BLOCK' : 'ALLOW';
     } else if (instruction.startsWith('Order')) {
@@ -175,7 +178,10 @@ test('public contract, AI, persisted data and ordered fan-out to 50 sockets', { 
   assert.deepEqual(reconnect.events.filter(event => event.type === 'ball').map(event => event.seq), [4, 5, 6, 7, 8]);
   assert.deepEqual((await request(prefix + 'balls?since=6')).balls.map(ball => ball.seq), [7, 8]);
   await until(() => reconnect.events.some(event => event.type === 'commentary' && event.seq === 8), 3000);
-  assert.ok(mockRequests.some(r => r.instruction.startsWith('Choose') && r.input.outcome === 'wide'));
+  const enriched = (await request(prefix + 'balls?since=0')).balls;
+  assert.equal(enriched[0].commentary, 'Wide! A wide adds one extra.');
+  assert.equal(enriched[7].commentary, enriched[7].batter + ' is out.');
+  assert.ok(mockRequests.some(r => r.instruction.startsWith('Write one') && r.input.outcome === 'wide'));
   assert.equal(mockRequests[0].authorization, 'Bearer test-provider-key');
 
   const ask = question => request(prefix + 'ask', { input: { question } });
@@ -210,4 +216,25 @@ test('public contract, AI, persisted data and ordered fan-out to 50 sockets', { 
   assert.equal(mockRequests.at(-1).authorization, undefined);
   await request('/api/auth/logout', { token: fan.token, input: {} });
   await request('/api/me', { token: fan.token, status: 401 });
+  const template = (await request(prefix + 'snapshot')).ball;
+  await stop();
+  const db = new DatabaseSync(env.DB_PATH);
+  const insert = db.prepare('INSERT INTO balls(seq,game,innings,batter,bat_runs,data,commentary) VALUES (?,?,?,?,?,?,?)');
+  db.exec('BEGIN');
+  const history = 4096;
+  for (let index = 1; index <= history; index++) {
+    const seq = template.seq + index;
+    insert.run(seq, template.game, template.innings, template.batter, template.batRuns, JSON.stringify({ ...template, seq }), template.commentary);
+  }
+  db.exec('COMMIT');
+  db.close();
+  env.SIMULATOR = 'off';
+  await start();
+  const response = await fetch(base + prefix + 'balls?since=' + template.seq);
+  assert.equal(response.headers.get('transfer-encoding'), 'chunked');
+  const { balls } = await response.json();
+  assert.equal(balls.length, history);
+  assert.ok(balls.every((ball, index) => ball.seq === template.seq + index + 1));
+  assert.deepEqual(await request(prefix + 'balls?since=' + (template.seq + history)), { balls: [] });
+  await request(prefix + 'balls?since=-1', { status: 400 });
 });

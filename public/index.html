@@ -23,29 +23,36 @@
     <section class="score" aria-label="Live scoreboard">
       <div class="score-top"><span class="live"><i></i> SIMULATED LIVE</span><span id="innings">Waiting for the first ball</span></div>
       <div class="score-body">
-        <div class="team-score"><span id="batting" class="team">Mumbai Meteors</span><strong id="runs">0/0</strong></div>
+        <div class="team-score"><span class="team-mark" id="team-mark" aria-hidden="true">MM</span><div><span id="batting" class="team">Mumbai Meteors</span><strong id="runs">0/0</strong></div></div>
         <div class="versus"><span>OVERS</span><strong id="overs">0.0 <small>/ 20</small></strong></div>
         <div class="versus"><span>RUN RATE</span><strong id="rate">0.00</strong></div>
       </div>
       <div class="score-bottom"><span id="chase">First innings</span><span id="opponent">Delhi Falcons</span></div>
     </section>
+    <nav class="match-nav" aria-label="Match sections">
+      <a href="#commentary">Commentary</a>
+      <a href="#scorecard">Scorecard</a>
+      <a href="#predictions">Predict</a>
+      <a href="#fan-chat">Fan chat</a>
+      <a href="#match-assistant">Ask</a>
+    </nav>
     <div class="layout">
       <div class="stack">
-        <section class="card" aria-labelledby="scorecard-title">
-          <div class="card-head"><h2 id="scorecard-title">Batting scorecard</h2></div>
-          <table class="scorecard"><thead><tr><th scope="col">Batter</th><th scope="col">Runs</th></tr></thead><tbody id="batters"></tbody></table>
-          <p id="batters-empty" class="empty">Waiting for the first delivery.</p>
-        </section>
-        <section class="card" aria-labelledby="feed-title">
-          <div class="card-head"><div><p class="eyebrow">MATCH CENTRE</p><h2 id="feed-title">Ball by ball</h2></div><button id="wicket-alerts" class="quiet small" hidden>Wicket alerts</button></div>
-          <div id="recent" class="recent" aria-label="Recent deliveries"></div>
+        <section id="commentary" class="card" aria-labelledby="feed-title">
+          <div class="card-head"><h2 id="feed-title">Ball by ball</h2><button id="wicket-alerts" class="quiet small" hidden>Wicket alerts</button></div>
+          <div class="recent-strip"><span>Last six deliveries</span><div id="recent" class="recent" aria-label="Recent deliveries"></div></div>
           <ol id="feed" class="feed" aria-label="Latest deliveries"></ol>
           <p id="feed-empty" class="empty">Loading deliveries…</p>
+        </section>
+        <section id="scorecard" class="card" aria-labelledby="scorecard-title">
+          <div class="card-head"><h2 id="scorecard-title">Batting scorecard</h2><span id="scorecard-team" class="meta-tag">Mumbai Meteors</span></div>
+          <table class="scorecard"><thead><tr><th scope="col">Batter</th><th scope="col">Runs</th></tr></thead><tbody id="batters"></tbody></table>
+          <p id="batters-empty" class="empty">Waiting for the first delivery.</p>
         </section>
         <section id="summary-card" class="card" aria-labelledby="summary-title" hidden>
           <div class="card-head"><h2 id="summary-title">Innings highlights</h2></div><div id="summary" class="summary"></div>
         </section>
-        <section class="card" aria-labelledby="chat-title">
+        <section id="fan-chat" class="card" aria-labelledby="chat-title">
           <div class="card-head"><h2 id="chat-title">Fan chat</h2></div>
           <ul id="messages" class="messages" aria-label="Chat messages"></ul>
           <p id="chat-empty" class="empty">No messages yet.</p>
@@ -54,14 +61,14 @@
         </section>
       </div>
       <aside class="stack" aria-label="Match activities">
-        <section class="card prediction" aria-labelledby="prediction-title">
-          <div class="card-head"><div><p class="eyebrow">OVER PREDICTION</p><h2 id="prediction-title">Call the next over</h2></div></div>
+        <section id="predictions" class="card prediction" aria-labelledby="prediction-title">
+          <div class="card-head"><h2 id="prediction-title">Call the next over</h2><span class="meta-tag">Pick runs</span></div>
           <p id="window" class="muted inset">Loading prediction window…</p>
           <div class="choices" aria-label="Predict runs"><button data-bucket="0-5">0–5<small>RUNS</small></button><button data-bucket="6-10">6–10<small>RUNS</small></button><button data-bucket="11+">11+<small>RUNS</small></button></div>
           <p id="pick-status" class="status" role="status">10 points for a correct call, 3 for the adjacent bucket.</p>
         </section>
-        <section class="card" aria-labelledby="ask-title">
-          <div class="card-head"><div><p class="eyebrow">MATCH ASSISTANT</p><h2 id="ask-title">Ask the match</h2></div><button id="voice" class="quiet small" hidden>Use mic</button></div>
+        <section id="match-assistant" class="card" aria-labelledby="ask-title">
+          <div class="card-head"><h2 id="ask-title">Ask the match</h2><button id="voice" class="quiet small" hidden>Use mic</button></div>
           <div class="suggestions"><button class="quiet small">Who is the top scorer?</button><button class="quiet small">What is the run rate?</button></div>
           <form id="ask-form" class="entry"><label class="visually-hidden" for="question">Match question</label><input id="question" placeholder="Ask about this match" maxlength="300" required><button>Ask</button></form>
           <p id="answer" class="status" role="status"></p>
