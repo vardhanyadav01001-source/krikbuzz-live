@@ -14,6 +14,8 @@ Use the signup form to create a fan, for example `fan@example.test` with a passw
 
 Set `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL` for an OpenAI-compatible text provider. The default base URL is OpenRouter. Check that the model supports the chat-completions route. Without credentials, the app uses deterministic commentary, match Q&A and a local abuse filter. When a configured moderation provider fails, chat reports HTTP 503 and the message is discarded. Provider credentials belong in server environment variables.
 
+For private Ollama, set `AI_PROVIDER=ollama`, `AI_BASE_URL=http://ollama:11434/v1`, and `AI_MODEL=qwen2.5:1.5b`. A key is optional in this mode. The provided [compose.yaml](compose.yaml) keeps Ollama on the stack's private network, limits it to 1.5 CPUs and 2.25 GiB RAM, and keeps its downloaded model in a named volume. The app can start scoring while the model downloads. For local access run `docker compose up -d`, then `docker compose port krikbuzz 3000` to find the loopback URL.
+
 ## API
 
 | Method | Path | Access and payload |

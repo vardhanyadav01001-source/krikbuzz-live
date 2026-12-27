@@ -42,7 +42,7 @@ test('public contract, AI, persisted data and ordered fan-out to 50 sockets', { 
     const messages = JSON.parse(raw).messages;
     const instruction = messages[0].content;
     const input = JSON.parse(messages[1].content);
-    mockRequests.push({ instruction, input });
+    mockRequests.push({ instruction, input, authorization: req.headers.authorization });
     let content;
     if (instruction.startsWith('Choose')) {
       await delay(180);
@@ -176,6 +176,7 @@ test('public contract, AI, persisted data and ordered fan-out to 50 sockets', { 
   assert.deepEqual((await request(prefix + 'balls?since=6')).balls.map(ball => ball.seq), [7, 8]);
   await until(() => reconnect.events.some(event => event.type === 'commentary' && event.seq === 8), 3000);
   assert.ok(mockRequests.some(r => r.instruction.startsWith('Choose') && r.input.outcome === 'wide'));
+  assert.equal(mockRequests[0].authorization, 'Bearer test-provider-key');
 
   const ask = question => request(prefix + 'ask', { input: { question } });
   assert.match((await ask('Who is the top scorer?')).answer, /Aarav Sharma.*5 runs/);
@@ -194,7 +195,10 @@ test('public contract, AI, persisted data and ordered fan-out to 50 sockets', { 
   assert.equal((await request(prefix + 'snapshot')).summaries[0].highlights.length, 3);
   await stop();
   env.SIMULATOR = '';
+  env.AI_PROVIDER = 'ollama';
+  delete env.AI_API_KEY;
   await start();
+  assert.equal((await request('/api/matches')).matches[0].aiEnabled, true);
   assert.equal((await request('/api/me', { token: fan.token })).user.id, fan.user.id);
   const saved = await request(prefix + 'snapshot');
   assert.equal(saved.ball.seq, 17);
@@ -202,6 +206,8 @@ test('public contract, AI, persisted data and ordered fan-out to 50 sockets', { 
   assert.equal(saved.summaries.length, 1);
   const liveAgain = connect(saved.ball.seq);
   await until(() => liveAgain.events.some(event => event.type === 'ball' && event.seq === 18), 3500);
+  await until(() => liveAgain.events.some(event => event.type === 'commentary' && event.seq === 18));
+  assert.equal(mockRequests.at(-1).authorization, undefined);
   await request('/api/auth/logout', { token: fan.token, input: {} });
   await request('/api/me', { token: fan.token, status: 401 });
 });
