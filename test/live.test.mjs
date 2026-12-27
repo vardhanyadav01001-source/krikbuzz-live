@@ -46,7 +46,7 @@ test('public contract, AI, persisted data and ordered fan-out to 50 sockets', { 
     let content;
     if (instruction.startsWith('Choose')) {
       await delay(180);
-      content = '1';
+      content = 'emphasis';
     } else if (instruction.startsWith('Classify this fan')) {
       content = input.text === 'Nobody wants you here' ? 'BLOCK' : 'ALLOW';
     } else if (instruction.startsWith('Order')) {
