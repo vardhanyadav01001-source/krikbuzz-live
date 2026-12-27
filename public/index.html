@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11231f">
+  <meta name="description" content="Watch a simulated T20 match ball by ball, predict the next over and join the fan chat.">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+  <title>Krikbuzz Live</title>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to match</a>
+  <header class="top"><div class="frame top-inner">
+    <a class="brand" href="/" aria-label="Krikbuzz Live home"><img src="/icon.svg" alt="" width="34" height="34"> Krikbuzz<span>Live</span></a>
+    <div class="header-actions"><span id="connection" role="status">Connecting…</span><button id="account" class="quiet">Sign in</button></div>
+  </div></header>
+  <main id="main" class="frame">
+    <div class="match-heading"><div><p class="eyebrow">DEMO LEAGUE / T20</p><h1>Mumbai vs Delhi</h1></div><span id="game" class="muted"></span></div>
+    <p id="problem" class="notice" role="alert" hidden></p>
+    <section class="score" aria-label="Live scoreboard">
+      <div class="score-top"><span class="live"><i></i> SIMULATED LIVE</span><span id="innings">Waiting for the first ball</span></div>
+      <div class="score-body">
+        <div class="team-score"><span id="batting" class="team">Mumbai Meteors</span><strong id="runs">0/0</strong></div>
+        <div class="versus"><span>OVERS</span><strong id="overs">0.0 <small>/ 20</small></strong></div>
+        <div class="versus"><span>RUN RATE</span><strong id="rate">0.00</strong></div>
+      </div>
+      <div class="score-bottom"><span id="chase">First innings</span><span id="opponent">Delhi Falcons</span></div>
+    </section>
+    <div class="layout">
+      <div class="stack">
+        <section class="card" aria-labelledby="scorecard-title">
+          <div class="card-head"><h2 id="scorecard-title">Batting scorecard</h2></div>
+          <table class="scorecard"><thead><tr><th scope="col">Batter</th><th scope="col">Runs</th></tr></thead><tbody id="batters"></tbody></table>
+          <p id="batters-empty" class="empty">Waiting for the first delivery.</p>
+        </section>
+        <section class="card" aria-labelledby="feed-title">
+          <div class="card-head"><div><p class="eyebrow">MATCH CENTRE</p><h2 id="feed-title">Ball by ball</h2></div><button id="wicket-alerts" class="quiet small" hidden>Wicket alerts</button></div>
+          <div id="recent" class="recent" aria-label="Recent deliveries"></div>
+          <ol id="feed" class="feed" aria-label="Latest deliveries"></ol>
+          <p id="feed-empty" class="empty">Loading deliveries…</p>
+        </section>
+        <section id="summary-card" class="card" aria-labelledby="summary-title" hidden>
+          <div class="card-head"><h2 id="summary-title">Innings highlights</h2></div><div id="summary" class="summary"></div>
+        </section>
+        <section class="card" aria-labelledby="chat-title">
+          <div class="card-head"><h2 id="chat-title">Fan chat</h2></div>
+          <ul id="messages" class="messages" aria-label="Chat messages"></ul>
+          <p id="chat-empty" class="empty">No messages yet.</p>
+          <form id="chat-form" class="entry"><label class="visually-hidden" for="message">Chat message</label><input id="message" placeholder="Send a message" maxlength="280" required><button>Send</button></form>
+          <p id="chat-status" class="status" role="status"></p>
+        </section>
+      </div>
+      <aside class="stack" aria-label="Match activities">
+        <section class="card prediction" aria-labelledby="prediction-title">
+          <div class="card-head"><div><p class="eyebrow">OVER PREDICTION</p><h2 id="prediction-title">Call the next over</h2></div></div>
+          <p id="window" class="muted inset">Loading prediction window…</p>
+          <div class="choices" aria-label="Predict runs"><button data-bucket="0-5">0–5<small>RUNS</small></button><button data-bucket="6-10">6–10<small>RUNS</small></button><button data-bucket="11+">11+<small>RUNS</small></button></div>
+          <p id="pick-status" class="status" role="status">10 points for a correct call, 3 for the adjacent bucket.</p>
+        </section>
+        <section class="card" aria-labelledby="ask-title">
+          <div class="card-head"><div><p class="eyebrow">MATCH ASSISTANT</p><h2 id="ask-title">Ask the match</h2></div><button id="voice" class="quiet small" hidden>Use mic</button></div>
+          <div class="suggestions"><button class="quiet small">Who is the top scorer?</button><button class="quiet small">What is the run rate?</button></div>
+          <form id="ask-form" class="entry"><label class="visually-hidden" for="question">Match question</label><input id="question" placeholder="Ask about this match" maxlength="300" required><button>Ask</button></form>
+          <p id="answer" class="status" role="status"></p>
+        </section>
+        <section class="card" aria-labelledby="leader-title">
+          <div class="card-head"><h2 id="leader-title">Leaderboard</h2></div>
+          <ol id="leaders" class="leaders"></ol>
+          <p id="leader-empty" class="empty">Rankings appear once an over is scored.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <dialog id="auth-dialog" aria-labelledby="auth-title">
+    <div class="card-head"><h2 id="auth-title">Sign in</h2><button id="close-auth" class="quiet" type="button" aria-label="Close sign-in">×</button></div>
+    <form id="auth-form">
+      <label id="name-label" hidden>Display name<input id="name" name="name" autocomplete="nickname" maxlength="50"></label>
+      <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+      <label>Password<input id="password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></label>
+      <button id="auth-submit">Sign in</button>
+      <button id="switch-auth" class="quiet" type="button">Create an account</button>
+      <p id="auth-status" class="status" role="status"></p>
+    </form>
+  </dialog>
+  <footer class="frame">Krikbuzz Live · Simulated match data</footer>
+</body>
+</html>
